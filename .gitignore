@@ -11,3 +11,10 @@ wheels/
 
 # Environment variables
 .env
+
+# Experiment outputs (keep .gitkeep)
+output/*
+!output/.gitkeep
+
+# Generated visualizations
+viz/

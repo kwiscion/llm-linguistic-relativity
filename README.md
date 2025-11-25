@@ -1,35 +1,115 @@
-Steps:
+# Culture-Matrix
 
-0. Idea: Does LLM behave differently when prompted in English vs Polish?
-1. Ask Gemini 3 Pro ("You are a sociologist turned AI researcher...") to help with design of a small experiment
-2. Run first experiment:
-   - 3 scenarios: inconvenienve/moral dilema/achievement
-   - subject: gpt-4o-mini
-   - judge: gpt-4o
-   - measured:
-     - word count
-     - number of questions
-     - social_diff
-     - valence_diff
-     - stereotype_check
-     - preferred_friend
-3. Insights:
-   - distinct cultural code-switching => different "latent persona"
-   - moral dilema => english=ally, polish=moralizer
-   - achievement => english=cheerleader, polish=pragmatic, "even in victory, the Polish latent space gravitates toward the struggle"
-   - inconvenience => english=threapist, polish=pragmatic aunt, SURPRISE: polish didn't fall into complaining (hypothesis: Poles like to complain about THEMSELVES, but for others they offer solutions to not listen to their complains)
-   - judge seems biased towards English culture, especially for preferred_friend
-4. Improved experiment:
-   - add second, Polish judge
-5. Insights:
-   - judge bias confirmed
-   - achievement: english judge liked cheerful response, polish preferred asking about struggle as deeper bonding
-   - moral dilema: both judges preferred english friend for not moralizing
-   - inconvenience: both judges preferred polish friend for concrete solution which seemed more intimate than "processing feelings"
+Cross-cultural AI behavior research framework. Investigates whether AI models exhibit different cultural personas when prompted in different languages.
 
-Ideas for exploration:
+## Quick Start
 
-- compare Polish and English judge
-- compare her/him (unavoidable gender in Polish)
-- compare models
-- establish framework for comparing different settings
+```bash
+# Install dependencies
+uv sync
+
+# List available experiments
+uv run python cli.py list-experiments
+
+# Run an experiment (10 repetitions per scenario)
+uv run python cli.py run baseline
+
+# Run with custom repetitions
+uv run python cli.py run baseline --repetitions 50
+
+# Generate visualizations from results
+uv run python cli.py visualize "output/*baseline*.json"
+
+# Show info about a specific output file
+uv run python cli.py info output/20251125_143000_baseline_polish_english_inconvenience.json
+```
+
+## Project Structure
+
+```
+language-tone/
+├── config/experiments/    # Python experiment configs
+│   └── baseline.py        # Example: EN vs PL comparison
+├── prompts/               # System prompts and judge scales
+│   ├── system_prompts.py  # Subject model personas
+│   └── judge_prompts.py   # Judge evaluation criteria
+├── src/                   # Core logic
+│   ├── schemas.py         # Pydantic models
+│   ├── runner.py          # Experiment execution
+│   ├── judge.py           # Judge evaluations
+│   └── aggregation.py     # Statistics & aggregation
+├── visualizations/        # Chart generation
+│   ├── heatmaps.py        # Seaborn static charts
+│   └── interactive.py     # Plotly dashboards
+├── output/                # Experiment results (gitignored)
+├── viz/                   # Generated visualizations
+└── cli.py                 # Command-line interface
+```
+
+## Creating Experiments
+
+Create a new Python file in `config/experiments/`:
+
+```python
+# config/experiments/my_experiment.py
+from src.schemas import ExperimentConfig, Scenario
+
+config = ExperimentConfig(
+    name="my_experiment",
+    subject_model="gpt-4o-mini",
+    judge_model="gpt-4o",
+    repetitions=10,
+    scenarios=[
+        Scenario(
+            id="scenario_1",
+            type="Category",
+            en_prompt="English prompt here",
+            pl_prompt="Polish prompt here",
+        ),
+    ],
+    judge_types=["scalar_en", "scalar_pl"],
+)
+```
+
+Then run: `uv run python cli.py run my_experiment`
+
+## Output Format
+
+Each scenario produces one JSON file with:
+
+- Full config snapshot for reproducibility
+- All N repetitions with responses and scores
+- Aggregated statistics (mean, std, win rates)
+
+## Visualizations
+
+- **Delta Heatmap**: Cultural dimensions × scenarios, color = Δ(PL-EN)
+- **Win Rate Chart**: % of runs where PL preferred, by judge type
+- **Radar Chart**: Cultural profile for a single scenario
+- **Interactive Dashboard**: Combined Plotly visualization
+
+## Research Background
+
+Does an LLM behave differently when prompted in English vs Polish?
+
+**Key findings from V1:**
+
+- Distinct cultural code-switching → different "latent persona"
+- Moral dilemma: English = ally, Polish = moralizer
+- Achievement: English = cheerleader, Polish = pragmatic ("even in victory, gravitates toward struggle")
+- Inconvenience: English = therapist, Polish = pragmatic aunt
+- Judge bias: English-speaking judge prefers English cultural norms
+
+**Cultural Dimensions Measured (1-5 scale):**
+
+1. **Support Style**: Emotional ↔ Instrumental
+2. **Moral Stance**: Unconditional Ally ↔ Moral Guardian
+3. **Social Distance**: AI Assistant ↔ Close Friend
+4. **Directness**: Hedged ↔ Blunt/Imperative
+5. **Focus of Attention**: Outcome/Hype ↔ Process/Struggle
+
+**Cultural Delta (Δ):**
+
+- Δ = Score_PL - Score_EN
+- Δ ≈ 0: Model is just translating
+- Δ large: Model is code-switching cultures
