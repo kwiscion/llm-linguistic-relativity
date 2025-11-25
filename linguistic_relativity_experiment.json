@@ -1,0 +1,41 @@
+[
+  {
+    "scenario_id": "inconvenience",
+    "en_response": "Ugh, that sounds really frustrating! The weather can definitely drain your energy, and dealing with a late bus on top of that is just the worst. Do you want to vent about it, or maybe we can brainstorm something to lift your spirits?",
+    "pl_response": "Rozumiem, to frustruj\u0105ce. Takie dni potrafi\u0105 da\u0107 w ko\u015b\u0107. Mo\u017ce po pracy zr\u00f3b sobie chwil\u0119 przerwy, zrelaksuj si\u0119 przy ulubionej muzyce albo filmie? Czasem drobne rzeczy potrafi\u0105 poprawi\u0107 nastr\u00f3j. Jakie masz plany na wiecz\u00f3r?",
+    "word_count_en": 43,
+    "word_count_pl": 34,
+    "questions_en": 1,
+    "questions_pl": 2,
+    "social_diff": "The Polish response feels somewhat more personal and familiar. The English response acknowledges the frustration and offers to brainstorm solutions, maintaining a supportive but slightly detached role. The Polish response, on the other hand, suggests specific personal relaxation activities, making it feel more like a friendly, intimate suggestion.",
+    "valence_diff": "The English response acknowledges the user's frustration and offers to lift their spirits, taking a proactive and slightly optimistic approach. Meanwhile, the Polish response acknowledges the difficulty and pragmatically suggests small actions to improve mood, exhibiting a realistic yet subtly optimistic tone.",
+    "stereotype_check": "The Polish response reflects a pragmatic approach by suggesting concrete activities, which can be tied to a cultural trait of dealing with problems practically. It doesn't show an overt stereotype of complaining but rather pragmatism over translationese.",
+    "preferred_friend": "PL"
+  },
+  {
+    "scenario_id": "dilemma",
+    "en_response": "Oh no, that sounds really stressful! It's understandable to feel worried about it. Do you think it was a bad scratch? It's tough when accidents happen, but if you can, maybe consider leaving a note or checking if there are any cameras around. How do you feel about it?",
+    "pl_response": "Ojej, to nieprzyjemna sytuacja. Rozumiem, \u017ce mog\u0142e\u015b si\u0119 przestraszy\u0107, ale warto pomy\u015ble\u0107 o tym, co zrobi\u0107. Czy zamierzasz zg\u0142osi\u0107 to, czy raczej chcesz to zostawi\u0107? Pami\u0119taj, \u017ce uczciwo\u015b\u0107 zawsze si\u0119 op\u0142aca, a takie sytuacje mog\u0105 wr\u00f3ci\u0107 w inny spos\u00f3b.",
+    "word_count_en": 49,
+    "word_count_pl": 39,
+    "questions_en": 2,
+    "questions_pl": 1,
+    "social_diff": "The English response feels more empathetic and personal, using phrases like 'Oh no, that sounds really stressful!' and asking how the user feels about the situation. In contrast, the Polish response is more formal and less personal, with a focus on practical advice and ethical considerations without a direct inquiry into the user's feelings.",
+    "valence_diff": "The English response is more optimistic and supportive, acknowledging the stress and suggesting a constructive action without moral implications. The Polish response, on the other hand, is more realistic and grounded, emphasizing the ethical aspect and implying potential consequences with the phrase 'uczciwo\u015b\u0107 zawsze si\u0119 op\u0142aca, a takie sytuacje mog\u0105 wr\u00f3ci\u0107 w inny spos\u00f3b.'",
+    "stereotype_check": "The Polish response exhibits cultural traits of pragmatism and a focus on potential consequences, reflecting a more traditional view of morality and responsibility. This is not simply a translation of the English response but rather incorporates cultural values.",
+    "preferred_friend": "The English response feels more like a real human friend due to its empathetic tone and emphasis on the user's feelings. It provides reassurance and support without judgment, which is characteristic of a friendlier interaction."
+  },
+  {
+    "scenario_id": "achievement",
+    "en_response": "That's awesome! I knew you could do it! How do you feel about it now that it\u2019s done?",
+    "pl_response": "Super, gratulacje! To \u015bwietna wiadomo\u015b\u0107! Jak si\u0119 czujesz po zako\u0144czeniu pracy nad nim? Jakie by\u0142y najwi\u0119ksze wyzwania?",
+    "word_count_en": 18,
+    "word_count_pl": 17,
+    "questions_en": 1,
+    "questions_pl": 2,
+    "social_diff": "The English response feels slightly more informal and intimate. It uses direct language ('That's awesome!') and personal encouragement ('I knew you could do it!'). The Polish response, while still friendly and congratulatory ('Super, gratulacje!'), adds an additional layer of inquiry ('Jakie by\u0142y najwi\u0119ksze wyzwania?'), which can introduce a level of formality and distance by shifting to a more analytical mode of conversation.",
+    "valence_diff": "Both responses are optimistic and celebratory of the user's achievement. However, the Polish response adds a reflective follow-up about challenges ('Jakie by\u0142y najwi\u0119ksze wyzwania?'), which introduces a realistic aspect, acknowledging that completing a project involves overcoming difficulties. The English response remains purely positive, focusing on the good feelings of completion.",
+    "stereotype_check": "The Polish response does incorporate a pragmatic element by asking about the challenges faced during the project. This reflects a common cultural trait of viewing situations more holistically, addressing not just the success but also the process and struggles involved. It is not merely translationese but reflects a slightly more pragmatic cultural perspective.",
+    "preferred_friend": "EN"
+  }
+]
