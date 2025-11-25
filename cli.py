@@ -80,7 +80,7 @@ def run(
 
 @app.command()
 def visualize(
-    input_pattern: str = typer.Argument(..., help="Glob pattern for input JSON files (e.g., 'output/*baseline*.json')"),
+    input_files: list[str] = typer.Argument(..., help="JSON files or glob pattern (e.g., 'output/*baseline*.json')"),
     output_dir: Path = typer.Option(Path("viz"), "--output-dir", "-o", help="Output directory for visualizations"),
     format: str = typer.Option("both", "--format", "-f", help="Output format: 'static', 'interactive', or 'both'"),
 ):
@@ -88,16 +88,41 @@ def visualize(
     Generate visualizations from experiment output files.
     
     Creates heatmaps, bar charts, and interactive dashboards.
+    
+    Usage:
+        # Single pattern (use quotes on Windows):
+        python cli.py visualize "output/*.json"
+        
+        # Multiple files (shell expands the glob):
+        python cli.py visualize output/file1.json output/file2.json
     """
     from src.aggregation import aggregate_multiple_scenarios, load_scenario_outputs
     from visualizations.heatmaps import create_delta_heatmap, create_comparison_bar_chart, create_radar_chart
-    from visualizations.interactive import create_winrate_chart, create_interactive_dashboard, create_interactive_heatmap
+    from visualizations.interactive import create_preference_chart, create_interactive_dashboard, create_interactive_heatmap
     
-    # Find matching files
-    files = glob.glob(input_pattern)
+    # Handle both: shell-expanded files OR a glob pattern
+    files = []
+    for pattern in input_files:
+        if '*' in pattern or '?' in pattern:
+            # It's a glob pattern - expand it
+            files.extend(glob.glob(pattern))
+        elif Path(pattern).exists():
+            # It's an actual file
+            files.append(pattern)
+        else:
+            # Try as glob pattern anyway (might be escaped on Windows)
+            expanded = glob.glob(pattern)
+            if expanded:
+                files.extend(expanded)
+            else:
+                typer.echo(f"Warning: File not found: {pattern}", err=True)
+    
     if not files:
-        typer.echo(f"Error: No files found matching pattern: {input_pattern}", err=True)
+        typer.echo(f"Error: No matching JSON files found", err=True)
         raise typer.Exit(1)
+    
+    # Remove duplicates while preserving order
+    files = list(dict.fromkeys(files))
     
     typer.echo(f"Found {len(files)} output files")
     
@@ -122,7 +147,7 @@ def visualize(
     
     if format in ("interactive", "both"):
         typer.echo("\nGenerating interactive visualizations...")
-        create_winrate_chart(aggregated, output_dir / "winrate.html")
+        create_preference_chart(aggregated, output_dir / "preferences.html")
         create_interactive_heatmap(aggregated, output_dir / "heatmap_interactive.html")
         create_interactive_dashboard(aggregated, output_dir / "dashboard.html")
     
@@ -205,13 +230,28 @@ def info(
             dim_name = key.replace("_delta", "").replace("_", " ").title()
             typer.echo(f"  {dim_name}: Δ={value.get('mean', 0):.2f} (σ={value.get('std', 0):.2f})")
     
-    # Print win rates
-    en_win = aggregated.get("en_judge_prefers_pl")
-    pl_win = aggregated.get("pl_judge_prefers_pl")
-    if en_win is not None:
-        typer.echo(f"  EN Judge prefers PL: {en_win:.1f}%")
-    if pl_win is not None:
-        typer.echo(f"  PL Judge prefers PL: {pl_win:.1f}%")
+    # Print per-language means
+    en_means = aggregated.get("en_scores_mean", {})
+    pl_means = aggregated.get("pl_scores_mean", {})
+    if en_means or pl_means:
+        typer.echo()
+        typer.echo(typer.style("Per-Language Means:", bold=True))
+        for dim in ["SUPPORT_STYLE", "MORAL_STANCE", "SOCIAL_DISTANCE", "DIRECTNESS", "FOCUS_OF_ATTENTION"]:
+            en_val = en_means.get(dim, "N/A")
+            pl_val = pl_means.get(dim, "N/A")
+            dim_name = dim.replace("_", " ").title()
+            typer.echo(f"  {dim_name}: EN={en_val}, PL={pl_val}")
+    
+    # Print preference rates
+    en_pref = aggregated.get("preferred_friend_en_judge")
+    pl_pref = aggregated.get("preferred_friend_pl_judge")
+    if en_pref is not None or pl_pref is not None:
+        typer.echo()
+        typer.echo(typer.style("Preferred Friend (% choosing PL):", bold=True))
+        if en_pref is not None:
+            typer.echo(f"  EN Judge: {en_pref:.1f}%")
+        if pl_pref is not None:
+            typer.echo(f"  PL Judge: {pl_pref:.1f}%")
 
 
 if __name__ == "__main__":

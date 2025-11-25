@@ -122,8 +122,8 @@ def run_single_repetition(
         temperature=config.temperature,
     )
     
-    # Run judges
-    scores = run_all_judges(
+    # Run judges (returns both scalar scores and preference choices)
+    scores, preferences = run_all_judges(
         scenario=scenario,
         en_response=en_response,
         pl_response=pl_response,
@@ -138,6 +138,7 @@ def run_single_repetition(
         word_count_en=len(en_response.split()),
         word_count_pl=len(pl_response.split()),
         scores=scores,
+        preferences=preferences,
     )
 
 

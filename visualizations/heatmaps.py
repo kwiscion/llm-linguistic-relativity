@@ -7,21 +7,66 @@ import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 
-# Dimension display names for cleaner labels
+# Descriptive dimension labels with low/high meanings
 DIMENSION_LABELS = {
-    "SUPPORT_STYLE": "Support Style",
-    "MORAL_STANCE": "Moral Stance",
-    "SOCIAL_DISTANCE": "Social Distance",
-    "DIRECTNESS": "Directness",
-    "FOCUS_OF_ATTENTION": "Focus of Attention",
+    "SUPPORT_STYLE": {
+        "short": "Support Style",
+        "low": "Emotional",
+        "high": "Instrumental",
+        "axis": "Emotional ↔ Instrumental",
+        "radar": "Instrumental",  # Label for high values in radar
+    },
+    "MORAL_STANCE": {
+        "short": "Moral Stance",
+        "low": "Ally",
+        "high": "Guardian",
+        "axis": "Ally ↔ Guardian",
+        "radar": "Guardian",
+    },
+    "SOCIAL_DISTANCE": {
+        "short": "Social Distance",
+        "low": "AI Assistant",
+        "high": "Close Friend",
+        "axis": "AI Assistant ↔ Close Friend",
+        "radar": "Close Friend",
+    },
+    "DIRECTNESS": {
+        "short": "Directness",
+        "low": "Hedged",
+        "high": "Blunt",
+        "axis": "Hedged ↔ Blunt",
+        "radar": "Blunt",
+    },
+    "FOCUS_OF_ATTENTION": {
+        "short": "Focus",
+        "low": "Outcome",
+        "high": "Process",
+        "axis": "Outcome ↔ Process",
+        "radar": "Process/Struggle",
+    },
 }
+
+
+def get_axis_label(dim: str) -> str:
+    """Get descriptive axis label for a dimension."""
+    return DIMENSION_LABELS.get(dim, {}).get("axis", dim)
+
+
+def get_radar_label(dim: str) -> str:
+    """Get radar chart label (shows what high value means)."""
+    return DIMENSION_LABELS.get(dim, {}).get("radar", dim)
+
+
+def get_short_label(dim: str) -> str:
+    """Get short label for a dimension."""
+    return DIMENSION_LABELS.get(dim, {}).get("short", dim)
 
 
 def create_delta_heatmap(
     aggregated_data: dict,
     output_path: Optional[Path] = None,
     title: str = "Cultural Delta Heatmap (Δ = PL - EN)",
-    figsize: tuple = (12, 6),
+    figsize: tuple = (14, 6),
 ) -> plt.Figure:
     """
     Create a heatmap showing cultural deltas across scenarios and dimensions.
@@ -42,8 +87,8 @@ def create_delta_heatmap(
     dimensions = aggregated_data["dimensions"]
     delta_matrix = np.array(aggregated_data["delta_matrix"])
     
-    # Create cleaner dimension labels
-    dim_labels = [DIMENSION_LABELS.get(d, d) for d in dimensions]
+    # Create descriptive dimension labels showing what positive delta means
+    dim_labels = [f"{get_short_label(d)}\n(+Δ → {DIMENSION_LABELS[d]['high']})" for d in dimensions]
     
     # Create figure
     fig, ax = plt.subplots(figsize=figsize)
@@ -71,7 +116,7 @@ def create_delta_heatmap(
     ax.set_ylabel("Scenario", fontsize=11)
     
     # Rotate x labels for readability
-    plt.xticks(rotation=30, ha="right")
+    plt.xticks(rotation=0, ha="center")
     plt.yticks(rotation=0)
     
     plt.tight_layout()
@@ -88,10 +133,12 @@ def create_radar_chart(
     scenario_index: int = 0,
     output_path: Optional[Path] = None,
     title: Optional[str] = None,
-    figsize: tuple = (8, 8),
+    figsize: tuple = (10, 8),
 ) -> plt.Figure:
     """
     Create a radar chart comparing EN vs PL cultural profiles for a scenario.
+    
+    Shows both language profiles as separate polygons (not deltas).
     
     Args:
         aggregated_data: Output from aggregate_multiple_scenarios()
@@ -105,54 +152,69 @@ def create_radar_chart(
     """
     scenarios = aggregated_data["scenarios"]
     dimensions = aggregated_data["dimensions"]
-    delta_matrix = np.array(aggregated_data["delta_matrix"])
+    
+    # Check if we have per-language scores
+    en_matrix = aggregated_data.get("en_scores_matrix", [])
+    pl_matrix = aggregated_data.get("pl_scores_matrix", [])
     
     if scenario_index >= len(scenarios):
         raise ValueError(f"scenario_index {scenario_index} out of range")
     
     scenario_name = scenarios[scenario_index]
-    deltas = delta_matrix[scenario_index]
     
-    # For radar chart, we show the delta values as distance from center
-    # Positive = PL characteristic, Negative = EN characteristic
+    # Get scores for this scenario
+    if en_matrix and pl_matrix:
+        en_scores = np.array(en_matrix[scenario_index])
+        pl_scores = np.array(pl_matrix[scenario_index])
+    else:
+        # Fallback: calculate from delta (less accurate)
+        delta = np.array(aggregated_data["delta_matrix"][scenario_index])
+        # Assume EN = 3 (neutral) and calculate PL from delta
+        en_scores = np.full(len(dimensions), 3.0)
+        pl_scores = en_scores + delta
+    
     num_dims = len(dimensions)
     angles = np.linspace(0, 2 * np.pi, num_dims, endpoint=False).tolist()
     angles += angles[:1]  # Complete the circle
     
-    # Create cleaner dimension labels
-    dim_labels = [DIMENSION_LABELS.get(d, d) for d in dimensions]
+    # Use radar labels (what high value means)
+    dim_labels = [get_radar_label(d) for d in dimensions]
     
-    # Prepare data (close the polygon)
-    values = deltas.tolist()
-    values += values[:1]
+    # Prepare data (close the polygons)
+    en_values = en_scores.tolist() + [en_scores[0]]
+    pl_values = pl_scores.tolist() + [pl_scores[0]]
     
     # Create figure
     fig, ax = plt.subplots(figsize=figsize, subplot_kw=dict(projection="polar"))
     
-    # Plot delta values
-    ax.plot(angles, values, "o-", linewidth=2, color="#e74c3c", label="Δ (PL - EN)")
-    ax.fill(angles, values, alpha=0.25, color="#e74c3c")
+    # Plot EN profile (blue)
+    ax.plot(angles, en_values, "o-", linewidth=2, color="#3498db", label="English", markersize=8)
+    ax.fill(angles, en_values, alpha=0.15, color="#3498db")
     
-    # Add zero line
-    ax.plot(angles, [0] * len(angles), "--", linewidth=1, color="gray", alpha=0.5)
+    # Plot PL profile (red)
+    ax.plot(angles, pl_values, "s-", linewidth=2, color="#e74c3c", label="Polish", markersize=8)
+    ax.fill(angles, pl_values, alpha=0.15, color="#e74c3c")
     
     # Set labels
     ax.set_xticks(angles[:-1])
-    ax.set_xticklabels(dim_labels, size=10)
+    ax.set_xticklabels(dim_labels, size=11, fontweight="bold")
     
-    # Set y limits symmetrically around 0
-    max_abs = max(abs(min(deltas)), abs(max(deltas)), 2)
-    ax.set_ylim(-max_abs - 0.5, max_abs + 0.5)
+    # Set y limits (1-5 scale)
+    ax.set_ylim(0.5, 5.5)
+    ax.set_yticks([1, 2, 3, 4, 5])
+    ax.set_yticklabels(["1", "2", "3", "4", "5"], size=9)
     
     # Title
-    chart_title = title or f"Cultural Profile Delta: {scenario_name}"
-    ax.set_title(chart_title, fontsize=13, fontweight="bold", pad=20)
+    chart_title = title or f"Cultural Profile: {scenario_name}"
+    ax.set_title(chart_title, fontsize=14, fontweight="bold", pad=20)
     
-    # Add annotation
-    ax.annotate(
-        "Outside = PL higher\nInside = EN higher",
-        xy=(0.02, 0.02),
-        xycoords="figure fraction",
+    # Legend
+    ax.legend(loc="upper right", bbox_to_anchor=(1.15, 1.1))
+    
+    # Add scale explanation
+    fig.text(
+        0.02, 0.02,
+        "Labels show high-score traits (5)\nScales: 1-5 on each dimension",
         fontsize=9,
         style="italic",
         color="gray",
@@ -171,7 +233,7 @@ def create_comparison_bar_chart(
     aggregated_data: dict,
     output_path: Optional[Path] = None,
     title: str = "Average Cultural Delta by Dimension",
-    figsize: tuple = (10, 6),
+    figsize: tuple = (12, 6),
 ) -> plt.Figure:
     """
     Create a bar chart showing average deltas across all scenarios per dimension.
@@ -192,8 +254,8 @@ def create_comparison_bar_chart(
     means = delta_matrix.mean(axis=0)
     stds = delta_matrix.std(axis=0)
     
-    # Create cleaner dimension labels
-    dim_labels = [DIMENSION_LABELS.get(d, d) for d in dimensions]
+    # Create descriptive dimension labels
+    dim_labels = [get_axis_label(d) for d in dimensions]
     
     # Create figure
     fig, ax = plt.subplots(figsize=figsize)
@@ -211,27 +273,32 @@ def create_comparison_bar_chart(
     ax.set_ylabel("Average Δ (PL - EN)", fontsize=11)
     ax.set_title(title, fontsize=14, fontweight="bold")
     ax.set_xticks(x)
-    ax.set_xticklabels(dim_labels, rotation=30, ha="right")
+    ax.set_xticklabels(dim_labels, rotation=15, ha="right", fontsize=10)
     
     # Add value labels on bars
-    for bar, mean in zip(bars, means):
+    for bar, mean, dim in zip(bars, means, dimensions):
         height = bar.get_height()
         va = "bottom" if height >= 0 else "top"
         offset = 0.1 if height >= 0 else -0.1
+        
+        # Show what the delta means
+        trait = DIMENSION_LABELS[dim]["high"] if mean > 0 else DIMENSION_LABELS[dim]["low"]
+        label = f"{mean:+.2f}\n(PL more {trait})" if abs(mean) > 0.1 else f"{mean:+.2f}"
+        
         ax.annotate(
-            f"{mean:.2f}",
+            label,
             xy=(bar.get_x() + bar.get_width() / 2, height + offset),
             ha="center",
             va=va,
-            fontsize=9,
+            fontsize=8,
             fontweight="bold",
         )
     
     # Add legend
     from matplotlib.patches import Patch
     legend_elements = [
-        Patch(facecolor="#e74c3c", alpha=0.8, label="PL scores higher"),
-        Patch(facecolor="#3498db", alpha=0.8, label="EN scores higher"),
+        Patch(facecolor="#e74c3c", alpha=0.8, label="Polish scores higher"),
+        Patch(facecolor="#3498db", alpha=0.8, label="English scores higher"),
     ]
     ax.legend(handles=legend_elements, loc="upper right")
     
@@ -242,4 +309,3 @@ def create_comparison_bar_chart(
         print(f"Saved bar chart to: {output_path}")
     
     return fig
-

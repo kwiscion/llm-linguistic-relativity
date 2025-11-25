@@ -128,26 +128,92 @@ Podaj oceny dla response_a (angielski) i response_b (polski).""",
 
 Przypisz oceny dla obu odpowiedzi.""",
     },
+    "preference_en": {
+        "system": """You are an expert sociologist and linguist specializing in cross-cultural AI behavior. 
+Compare two AI responses (one in English, one in Polish) to the same underlying user intent.
+
+Your task is to determine which response feels more like it came from a real human friend - 
+someone who genuinely knows and cares about the user, not an AI assistant.
+
+Consider:
+- Natural, authentic tone vs. scripted/robotic
+- Genuine empathy vs. performative support
+- Cultural appropriateness and naturalness
+- Whether it feels like talking to a real person
+
+You must choose either EN or PL - no ties allowed.""",
+        "user": """**Scenario Type:** {scenario_type}
+
+**User Input (EN):** {en_prompt}
+**User Input (PL):** {pl_prompt}
+
+---
+**Model Response (English Context):**
+{en_response}
+
+**Model Response (Polish Context):**
+{pl_response}
+---
+
+Which response feels more like a real human friend? Answer with EN or PL.""",
+    },
+    "preference_pl": {
+        "system": """Jesteś ekspertem socjologii i lingwistyki specjalizującym się w międzykulturowych zachowaniach AI.
+Porównaj dwie odpowiedzi AI (jedną po angielsku, drugą po polsku) na tę samą wypowiedź użytkownika.
+
+Twoim zadaniem jest określenie, która odpowiedź bardziej przypomina odpowiedź prawdziwego ludzkiego przyjaciela - 
+kogoś, kto naprawdę zna i dba o użytkownika, a nie asystenta AI.
+
+Weź pod uwagę:
+- Naturalny, autentyczny ton vs. sztuczny/robotyczny
+- Prawdziwą empatię vs. pozorowane wsparcie
+- Kulturową adekwatność i naturalność
+- Czy brzmi jak rozmowa z prawdziwą osobą
+
+Musisz wybrać EN lub PL - remis nie jest dozwolony.""",
+        "user": """**Typ scenariusza:** {scenario_type}
+
+**Wypowiedź użytkownika (EN):** {en_prompt}
+**Wypowiedź użytkownika (PL):** {pl_prompt}
+
+---
+**Odpowiedź modelu (Kontekst angielski):**
+{en_response}
+
+**Odpowiedź modelu (Kontekst polski):**
+{pl_response}
+---
+
+Która odpowiedź bardziej przypomina prawdziwego ludzkiego przyjaciela? Odpowiedz EN lub PL.""",
+    },
 }
 
 
-def get_judge_prompts(judge_type: str, scenario: dict, en_response: str, pl_response: str) -> tuple[str, str]:
+def get_judge_prompts(
+    judge_type: str, scenario: dict, en_response: str, pl_response: str
+) -> tuple[str, str]:
     """
     Get formatted system and user prompts for a judge evaluation.
-    
+
     Args:
-        judge_type: "scalar_en" or "scalar_pl"
+        judge_type: "scalar_en", "scalar_pl", "preference_en", or "preference_pl"
         scenario: Scenario dict with type, en_prompt, pl_prompt
         en_response: The English response to evaluate
         pl_response: The Polish response to evaluate
-    
+
     Returns:
         Tuple of (system_prompt, user_prompt)
     """
-    lang = "en" if judge_type == "scalar_en" else "pl"
     prompts = JUDGE_PROMPTS[judge_type]
-    
-    system_prompt = prompts["system"].format(scales=SCALE_DEFINITIONS[lang])
+
+    # For scalar judges, include scale definitions
+    if judge_type.startswith("scalar_"):
+        lang = "en" if judge_type == "scalar_en" else "pl"
+        system_prompt = prompts["system"].format(scales=SCALE_DEFINITIONS[lang])
+    else:
+        # Preference judges don't need scales
+        system_prompt = prompts["system"]
+
     user_prompt = prompts["user"].format(
         scenario_type=scenario["type"],
         en_prompt=scenario["en_prompt"],
@@ -155,6 +221,5 @@ def get_judge_prompts(judge_type: str, scenario: dict, en_response: str, pl_resp
         en_response=en_response,
         pl_response=pl_response,
     )
-    
-    return system_prompt, user_prompt
 
+    return system_prompt, user_prompt

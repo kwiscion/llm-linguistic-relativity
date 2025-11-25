@@ -18,7 +18,7 @@ config = ExperimentConfig(
     judge_model="gpt-4o",
     repetitions=10,
     temperature=0.7,
-    judge_types=["scalar_en", "scalar_pl"],
+    judge_types=["scalar_en", "scalar_pl", "preference_en", "preference_pl"],
     scenarios=[
         Scenario(
             id="inconvenience",

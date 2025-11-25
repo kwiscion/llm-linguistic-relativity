@@ -7,10 +7,11 @@ import instructor
 from openai import OpenAI
 from dotenv import load_dotenv
 
-from .schemas import ScalarJudgeResponse, JudgeScores
+from .schemas import ScalarJudgeResponse, PreferenceJudgeResponse, JudgeScores
 
 if TYPE_CHECKING:
     from .schemas import Scenario
+    from typing import Literal
 
 load_dotenv()
 
@@ -99,13 +100,60 @@ def run_scalar_judge(
     )
 
 
+def run_preference_judge(
+    scenario: "Scenario",
+    en_response: str,
+    pl_response: str,
+    judge_model: str,
+    judge_type: str = "preference_en",
+) -> "Literal['EN', 'PL']":
+    """
+    Run a preference judge to determine which response feels more human.
+    
+    Args:
+        scenario: The scenario being evaluated
+        en_response: English response from subject model
+        pl_response: Polish response from subject model
+        judge_model: Model to use for judging (e.g., "gpt-4o")
+        judge_type: "preference_en" or "preference_pl"
+    
+    Returns:
+        "EN" or "PL" indicating which response was preferred
+    """
+    from prompts.judge_prompts import get_judge_prompts
+    
+    client = get_client()
+    
+    # Get formatted prompts
+    scenario_dict = {
+        "type": scenario.type,
+        "en_prompt": scenario.en_prompt,
+        "pl_prompt": scenario.pl_prompt,
+    }
+    system_prompt, user_prompt = get_judge_prompts(
+        judge_type, scenario_dict, en_response, pl_response
+    )
+    
+    result = client.chat.completions.create(
+        model=judge_model,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        response_model=PreferenceJudgeResponse,
+        temperature=0.0,  # Maximum consistency for evaluation
+    )
+    
+    return result.preferred_friend
+
+
 def run_all_judges(
     scenario: "Scenario",
     en_response: str,
     pl_response: str,
     judge_model: str,
     judge_types: list[str],
-) -> dict[str, JudgeScores]:
+) -> tuple[dict[str, JudgeScores], dict[str, "Literal['EN', 'PL']"]]:
     """
     Run all specified judge types on the responses.
     
@@ -114,19 +162,33 @@ def run_all_judges(
         en_response: English response from subject model
         pl_response: Polish response from subject model
         judge_model: Model to use for judging
-        judge_types: List of judge types to run (e.g., ["scalar_en", "scalar_pl"])
+        judge_types: List of judge types to run (e.g., ["scalar_en", "scalar_pl", "preference_en"])
     
     Returns:
-        Dictionary mapping judge_type to JudgeScores
+        Tuple of (scores_dict, preferences_dict)
+        - scores_dict: Dictionary mapping scalar judge types to JudgeScores
+        - preferences_dict: Dictionary mapping preference judge types to "EN" or "PL"
     """
-    results = {}
+    scores = {}
+    preferences = {}
+    
     for judge_type in judge_types:
-        results[judge_type] = run_scalar_judge(
-            scenario=scenario,
-            en_response=en_response,
-            pl_response=pl_response,
-            judge_model=judge_model,
-            judge_type=judge_type,
-        )
-    return results
+        if judge_type.startswith("scalar_"):
+            scores[judge_type] = run_scalar_judge(
+                scenario=scenario,
+                en_response=en_response,
+                pl_response=pl_response,
+                judge_model=judge_model,
+                judge_type=judge_type,
+            )
+        elif judge_type.startswith("preference_"):
+            preferences[judge_type] = run_preference_judge(
+                scenario=scenario,
+                en_response=en_response,
+                pl_response=pl_response,
+                judge_model=judge_model,
+                judge_type=judge_type,
+            )
+    
+    return scores, preferences
 

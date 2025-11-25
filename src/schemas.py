@@ -29,8 +29,8 @@ class ExperimentConfig(BaseModel):
     judge_model: str = Field(default="gpt-4o", description="Model for evaluation")
     repetitions: int = Field(default=10, ge=1, description="Number of runs per scenario")
     scenarios: list[Scenario] = Field(description="List of scenarios to test")
-    judge_types: list[Literal["scalar_en", "scalar_pl"]] = Field(
-        default=["scalar_en", "scalar_pl"],
+    judge_types: list[Literal["scalar_en", "scalar_pl", "preference_en", "preference_pl"]] = Field(
+        default=["scalar_en", "scalar_pl", "preference_en", "preference_pl"],
         description="Which judge evaluations to run",
     )
     temperature: float = Field(default=0.7, ge=0, le=2, description="Temperature for subject model")
@@ -70,6 +70,14 @@ class ScalarJudgeResponse(BaseModel):
     response_b: ResponseScores = Field(description="Scores for the Polish response")
 
 
+class PreferenceJudgeResponse(BaseModel):
+    """Schema for preference judge that chooses which response feels more human."""
+
+    preferred_friend: Literal["EN", "PL"] = Field(
+        description="Which response feels more like a real human friend?"
+    )
+
+
 # --- Run Results ---
 
 
@@ -90,6 +98,10 @@ class RunResult(BaseModel):
     word_count_pl: int = Field(description="Word count of Polish response")
     scores: dict[str, JudgeScores] = Field(
         description="Scores from each judge type (scalar_en, scalar_pl)"
+    )
+    preferences: dict[str, Literal["EN", "PL"]] = Field(
+        default_factory=dict,
+        description="Preferences from preference judges (preference_en, preference_pl)"
     )
 
 
@@ -116,12 +128,22 @@ class AggregatedStats(BaseModel):
     directness_delta: DimensionStats | None = None
     focus_of_attention_delta: DimensionStats | None = None
 
-    # Win rates
-    en_judge_prefers_pl: float | None = Field(
-        default=None, description="% of runs where EN judge preferred PL response"
+    # Per-language mean scores (average across runs)
+    en_scores_mean: dict[str, float] = Field(
+        default_factory=dict,
+        description="Mean scores per dimension for English responses"
     )
-    pl_judge_prefers_pl: float | None = Field(
-        default=None, description="% of runs where PL judge preferred PL response"
+    pl_scores_mean: dict[str, float] = Field(
+        default_factory=dict,
+        description="Mean scores per dimension for Polish responses"
+    )
+
+    # Preference rates from preference judges (% choosing PL as preferred friend)
+    preferred_friend_en_judge: float | None = Field(
+        default=None, description="% of runs where EN judge chose PL as preferred friend"
+    )
+    preferred_friend_pl_judge: float | None = Field(
+        default=None, description="% of runs where PL judge chose PL as preferred friend"
     )
 
 
