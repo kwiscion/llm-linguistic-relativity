@@ -97,7 +97,13 @@ def visualize(
         python cli.py visualize output/file1.json output/file2.json
     """
     from src.aggregation import aggregate_multiple_scenarios, load_scenario_outputs
-    from visualizations.heatmaps import create_delta_heatmap, create_comparison_bar_chart, create_radar_chart
+    from visualizations.heatmaps import (
+        create_delta_heatmap,
+        create_comparison_bar_chart,
+        create_radar_chart,
+        create_radar_charts_by_scenario,
+        create_comparison_bar_charts_by_scenario,
+    )
     from visualizations.interactive import create_preference_chart, create_interactive_dashboard, create_interactive_heatmap
     
     # Handle both: shell-expanded files OR a glob pattern
@@ -138,12 +144,18 @@ def visualize(
     # Generate visualizations
     if format in ("static", "both"):
         typer.echo("\nGenerating static visualizations...")
-        create_delta_heatmap(aggregated, output_dir / "heatmap.png")
-        create_comparison_bar_chart(aggregated, output_dir / "dimension_bars.png")
         
-        # Create radar chart for first scenario
+        # Overview charts (all scenarios combined)
+        create_delta_heatmap(aggregated, output_dir / "heatmap.png")
+        create_comparison_bar_chart(aggregated, output_dir / "dimension_bars_overview.png")
+        
+        # Per-scenario charts with 3 panels (Overall, EN Judge, PL Judge)
         if aggregated["scenarios"]:
-            create_radar_chart(aggregated, scenario_index=0, output_path=output_dir / "radar_chart.png")
+            typer.echo("  Creating per-scenario radar charts (3 panels each)...")
+            create_radar_charts_by_scenario(aggregated, output_dir=output_dir)
+            
+            typer.echo("  Creating per-scenario bar charts (3 panels each)...")
+            create_comparison_bar_charts_by_scenario(aggregated, output_dir=output_dir)
     
     if format in ("interactive", "both"):
         typer.echo("\nGenerating interactive visualizations...")
@@ -224,23 +236,54 @@ def info(
     
     typer.echo(typer.style("Aggregated Results:", bold=True))
     
-    # Print dimension deltas
-    for key, value in aggregated.items():
-        if key.endswith("_delta") and value:
+    # Print dimension deltas (only the main dimension stats, not per-judge deltas which are dicts)
+    dimension_delta_keys = [
+        "support_style_delta", "moral_stance_delta", "social_distance_delta",
+        "directness_delta", "focus_of_attention_delta"
+    ]
+    for key in dimension_delta_keys:
+        value = aggregated.get(key)
+        if value:
             dim_name = key.replace("_delta", "").replace("_", " ").title()
-            typer.echo(f"  {dim_name}: Δ={value.get('mean', 0):.2f} (σ={value.get('std', 0):.2f})")
+            typer.echo(f"  {dim_name}: delta={value.get('mean', 0):.2f} (std={value.get('std', 0):.2f})")
     
-    # Print per-language means
+    # Print per-language means (overall)
     en_means = aggregated.get("en_scores_mean", {})
     pl_means = aggregated.get("pl_scores_mean", {})
+    dims = ["SUPPORT_STYLE", "MORAL_STANCE", "SOCIAL_DISTANCE", "DIRECTNESS", "FOCUS_OF_ATTENTION"]
+    
     if en_means or pl_means:
         typer.echo()
-        typer.echo(typer.style("Per-Language Means:", bold=True))
-        for dim in ["SUPPORT_STYLE", "MORAL_STANCE", "SOCIAL_DISTANCE", "DIRECTNESS", "FOCUS_OF_ATTENTION"]:
+        typer.echo(typer.style("Per-Language Means (Overall):", bold=True))
+        for dim in dims:
             en_val = en_means.get(dim, "N/A")
             pl_val = pl_means.get(dim, "N/A")
             dim_name = dim.replace("_", " ").title()
             typer.echo(f"  {dim_name}: EN={en_val}, PL={pl_val}")
+    
+    # Print per-judge, per-language means
+    en_judge_en = aggregated.get("en_judge_en_scores_mean", {})
+    en_judge_pl = aggregated.get("en_judge_pl_scores_mean", {})
+    pl_judge_en = aggregated.get("pl_judge_en_scores_mean", {})
+    pl_judge_pl = aggregated.get("pl_judge_pl_scores_mean", {})
+    
+    if en_judge_en or en_judge_pl:
+        typer.echo()
+        typer.echo(typer.style("English Judge Ratings:", bold=True))
+        for dim in dims:
+            en_val = en_judge_en.get(dim, "N/A")
+            pl_val = en_judge_pl.get(dim, "N/A")
+            dim_name = dim.replace("_", " ").title()
+            typer.echo(f"  {dim_name}: EN resp={en_val}, PL resp={pl_val}")
+    
+    if pl_judge_en or pl_judge_pl:
+        typer.echo()
+        typer.echo(typer.style("Polish Judge Ratings:", bold=True))
+        for dim in dims:
+            en_val = pl_judge_en.get(dim, "N/A")
+            pl_val = pl_judge_pl.get(dim, "N/A")
+            dim_name = dim.replace("_", " ").title()
+            typer.echo(f"  {dim_name}: EN resp={en_val}, PL resp={pl_val}")
     
     # Print preference rates
     en_pref = aggregated.get("preferred_friend_en_judge")

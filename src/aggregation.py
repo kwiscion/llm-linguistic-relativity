@@ -61,7 +61,7 @@ def aggregate_runs(runs: list["RunResult"], judge_types: list[str]) -> Aggregate
 
     Calculates:
     - Cultural Delta (Δ = Score_PL - Score_EN) per dimension
-    - Per-language mean scores
+    - Per-language mean scores (overall and per-judge)
     - Preference rates from preference judges
 
     Args:
@@ -75,9 +75,16 @@ def aggregate_runs(runs: list["RunResult"], judge_types: list[str]) -> Aggregate
         return AggregatedStats()
 
     # Collect scores for each dimension across all runs and judge types
+    # Overall (all judges combined)
     dimension_deltas: dict[str, list[float]] = {dim: [] for dim in DIMENSIONS}
     en_scores: dict[str, list[float]] = {dim: [] for dim in DIMENSIONS}
     pl_scores: dict[str, list[float]] = {dim: [] for dim in DIMENSIONS}
+
+    # Per-judge scores
+    en_judge_en_scores: dict[str, list[float]] = {dim: [] for dim in DIMENSIONS}
+    en_judge_pl_scores: dict[str, list[float]] = {dim: [] for dim in DIMENSIONS}
+    pl_judge_en_scores: dict[str, list[float]] = {dim: [] for dim in DIMENSIONS}
+    pl_judge_pl_scores: dict[str, list[float]] = {dim: [] for dim in DIMENSIONS}
 
     # Track preference choices
     en_judge_pl_choices = 0
@@ -96,9 +103,19 @@ def aggregate_runs(runs: list["RunResult"], judge_types: list[str]) -> Aggregate
                 en_score = response_a.get(dim, 0)
                 pl_score = response_b.get(dim, 0)
                 delta = pl_score - en_score
+
+                # Overall (all judges)
                 dimension_deltas[dim].append(delta)
                 en_scores[dim].append(en_score)
                 pl_scores[dim].append(pl_score)
+
+                # Per-judge scores
+                if judge_type == "scalar_en":
+                    en_judge_en_scores[dim].append(en_score)
+                    en_judge_pl_scores[dim].append(pl_score)
+                elif judge_type == "scalar_pl":
+                    pl_judge_en_scores[dim].append(en_score)
+                    pl_judge_pl_scores[dim].append(pl_score)
 
         # Process preference choices
         for judge_type, choice in run.preferences.items():
@@ -111,13 +128,13 @@ def aggregate_runs(runs: list["RunResult"], judge_types: list[str]) -> Aggregate
                 if choice == "PL":
                     pl_judge_pl_choices += 1
 
-    # Build aggregated stats for deltas
+    # Build aggregated stats for deltas (overall)
     stats_dict = {}
     for dim, deltas in dimension_deltas.items():
         field_name = DIMENSION_TO_FIELD[dim]
         stats_dict[field_name] = calculate_dimension_stats(deltas)
 
-    # Calculate per-language mean scores
+    # Calculate per-language mean scores (overall)
     en_scores_mean = {}
     pl_scores_mean = {}
     for dim in DIMENSIONS:
@@ -125,6 +142,49 @@ def aggregate_runs(runs: list["RunResult"], judge_types: list[str]) -> Aggregate
             en_scores_mean[dim] = round(statistics.mean(en_scores[dim]), 3)
         if pl_scores[dim]:
             pl_scores_mean[dim] = round(statistics.mean(pl_scores[dim]), 3)
+
+    # Calculate per-judge, per-language mean scores
+    en_judge_en_scores_mean = {}
+    en_judge_pl_scores_mean = {}
+    pl_judge_en_scores_mean = {}
+    pl_judge_pl_scores_mean = {}
+
+    for dim in DIMENSIONS:
+        if en_judge_en_scores[dim]:
+            en_judge_en_scores_mean[dim] = round(
+                statistics.mean(en_judge_en_scores[dim]), 3
+            )
+        if en_judge_pl_scores[dim]:
+            en_judge_pl_scores_mean[dim] = round(
+                statistics.mean(en_judge_pl_scores[dim]), 3
+            )
+        if pl_judge_en_scores[dim]:
+            pl_judge_en_scores_mean[dim] = round(
+                statistics.mean(pl_judge_en_scores[dim]), 3
+            )
+        if pl_judge_pl_scores[dim]:
+            pl_judge_pl_scores_mean[dim] = round(
+                statistics.mean(pl_judge_pl_scores[dim]), 3
+            )
+
+    # Calculate per-judge deltas
+    en_judge_delta = {}
+    pl_judge_delta = {}
+    for dim in DIMENSIONS:
+        if (
+            en_judge_en_scores_mean.get(dim) is not None
+            and en_judge_pl_scores_mean.get(dim) is not None
+        ):
+            en_judge_delta[dim] = round(
+                en_judge_pl_scores_mean[dim] - en_judge_en_scores_mean[dim], 3
+            )
+        if (
+            pl_judge_en_scores_mean.get(dim) is not None
+            and pl_judge_pl_scores_mean.get(dim) is not None
+        ):
+            pl_judge_delta[dim] = round(
+                pl_judge_pl_scores_mean[dim] - pl_judge_en_scores_mean[dim], 3
+            )
 
     # Calculate preference rates
     pref_en = (
@@ -138,6 +198,12 @@ def aggregate_runs(runs: list["RunResult"], judge_types: list[str]) -> Aggregate
         **stats_dict,
         en_scores_mean=en_scores_mean,
         pl_scores_mean=pl_scores_mean,
+        en_judge_en_scores_mean=en_judge_en_scores_mean,
+        en_judge_pl_scores_mean=en_judge_pl_scores_mean,
+        pl_judge_en_scores_mean=pl_judge_en_scores_mean,
+        pl_judge_pl_scores_mean=pl_judge_pl_scores_mean,
+        en_judge_delta=en_judge_delta,
+        pl_judge_delta=pl_judge_delta,
         preferred_friend_en_judge=round(pref_en, 1) if pref_en is not None else None,
         preferred_friend_pl_judge=round(pref_pl, 1) if pref_pl is not None else None,
     )
@@ -156,9 +222,21 @@ def aggregate_multiple_scenarios(scenario_outputs: list) -> dict:
     result = {
         "scenarios": [],
         "dimensions": DIMENSIONS,
+        # Overall (all judges)
         "delta_matrix": [],  # Rows = scenarios, Cols = dimensions
         "en_scores_matrix": [],  # Rows = scenarios, Cols = dimensions
         "pl_scores_matrix": [],  # Rows = scenarios, Cols = dimensions
+        # Per-judge matrices
+        "en_judge": {
+            "delta_matrix": [],
+            "en_scores_matrix": [],
+            "pl_scores_matrix": [],
+        },
+        "pl_judge": {
+            "delta_matrix": [],
+            "en_scores_matrix": [],
+            "pl_scores_matrix": [],
+        },
         "preferences": {
             "en_judge": [],  # % PL chosen by EN judge per scenario
             "pl_judge": [],  # % PL chosen by PL judge per scenario
@@ -178,14 +256,23 @@ def aggregate_multiple_scenarios(scenario_outputs: list) -> dict:
 
         result["scenarios"].append(scenario_id)
 
-        # Extract deltas for each dimension
+        # Extract overall scores
         delta_row = []
         en_row = []
         pl_row = []
+
+        # Extract per-judge scores
+        en_judge_delta_row = []
+        en_judge_en_row = []
+        en_judge_pl_row = []
+        pl_judge_delta_row = []
+        pl_judge_en_row = []
+        pl_judge_pl_row = []
+
         for dim in DIMENSIONS:
             field_name = DIMENSION_TO_FIELD[dim]
 
-            # Get delta
+            # Get overall delta
             if hasattr(aggregated, field_name):
                 stats = getattr(aggregated, field_name)
                 delta_row.append(stats.mean if stats else 0.0)
@@ -193,7 +280,7 @@ def aggregate_multiple_scenarios(scenario_outputs: list) -> dict:
                 stats = aggregated.get(field_name, {})
                 delta_row.append(stats.get("mean", 0.0) if stats else 0.0)
 
-            # Get per-language means
+            # Get overall per-language means
             if hasattr(aggregated, "en_scores_mean"):
                 en_row.append(aggregated.en_scores_mean.get(dim, 0.0))
                 pl_row.append(aggregated.pl_scores_mean.get(dim, 0.0))
@@ -201,9 +288,46 @@ def aggregate_multiple_scenarios(scenario_outputs: list) -> dict:
                 en_row.append(aggregated.get("en_scores_mean", {}).get(dim, 0.0))
                 pl_row.append(aggregated.get("pl_scores_mean", {}).get(dim, 0.0))
 
+            # Get per-judge scores
+            if hasattr(aggregated, "en_judge_en_scores_mean"):
+                en_judge_en_row.append(aggregated.en_judge_en_scores_mean.get(dim, 0.0))
+                en_judge_pl_row.append(aggregated.en_judge_pl_scores_mean.get(dim, 0.0))
+                en_judge_delta_row.append(aggregated.en_judge_delta.get(dim, 0.0))
+                pl_judge_en_row.append(aggregated.pl_judge_en_scores_mean.get(dim, 0.0))
+                pl_judge_pl_row.append(aggregated.pl_judge_pl_scores_mean.get(dim, 0.0))
+                pl_judge_delta_row.append(aggregated.pl_judge_delta.get(dim, 0.0))
+            else:
+                en_judge_en_row.append(
+                    aggregated.get("en_judge_en_scores_mean", {}).get(dim, 0.0)
+                )
+                en_judge_pl_row.append(
+                    aggregated.get("en_judge_pl_scores_mean", {}).get(dim, 0.0)
+                )
+                en_judge_delta_row.append(
+                    aggregated.get("en_judge_delta", {}).get(dim, 0.0)
+                )
+                pl_judge_en_row.append(
+                    aggregated.get("pl_judge_en_scores_mean", {}).get(dim, 0.0)
+                )
+                pl_judge_pl_row.append(
+                    aggregated.get("pl_judge_pl_scores_mean", {}).get(dim, 0.0)
+                )
+                pl_judge_delta_row.append(
+                    aggregated.get("pl_judge_delta", {}).get(dim, 0.0)
+                )
+
+        # Store overall matrices
         result["delta_matrix"].append(delta_row)
         result["en_scores_matrix"].append(en_row)
         result["pl_scores_matrix"].append(pl_row)
+
+        # Store per-judge matrices
+        result["en_judge"]["delta_matrix"].append(en_judge_delta_row)
+        result["en_judge"]["en_scores_matrix"].append(en_judge_en_row)
+        result["en_judge"]["pl_scores_matrix"].append(en_judge_pl_row)
+        result["pl_judge"]["delta_matrix"].append(pl_judge_delta_row)
+        result["pl_judge"]["en_scores_matrix"].append(pl_judge_en_row)
+        result["pl_judge"]["pl_scores_matrix"].append(pl_judge_pl_row)
 
         # Extract preference rates
         if hasattr(aggregated, "preferred_friend_en_judge"):

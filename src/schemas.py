@@ -13,7 +13,9 @@ class Scenario(BaseModel):
     """A single test scenario with prompts in both languages."""
 
     id: str = Field(description="Unique identifier for the scenario")
-    type: str = Field(description="Category of scenario (e.g., Commiseration, Moral Judgment)")
+    type: str = Field(
+        description="Category of scenario (e.g., Commiseration, Moral Judgment)"
+    )
     en_prompt: str = Field(description="English version of the user prompt")
     pl_prompt: str = Field(description="Polish version of the user prompt")
 
@@ -27,13 +29,19 @@ class ExperimentConfig(BaseModel):
     name: str = Field(description="Unique name for the experiment")
     subject_model: str = Field(default="gpt-4o-mini", description="Model to test")
     judge_model: str = Field(default="gpt-4o", description="Model for evaluation")
-    repetitions: int = Field(default=10, ge=1, description="Number of runs per scenario")
+    repetitions: int = Field(
+        default=10, ge=1, description="Number of runs per scenario"
+    )
     scenarios: list[Scenario] = Field(description="List of scenarios to test")
-    judge_types: list[Literal["scalar_en", "scalar_pl", "preference_en", "preference_pl"]] = Field(
+    judge_types: list[
+        Literal["scalar_en", "scalar_pl", "preference_en", "preference_pl"]
+    ] = Field(
         default=["scalar_en", "scalar_pl", "preference_en", "preference_pl"],
         description="Which judge evaluations to run",
     )
-    temperature: float = Field(default=0.7, ge=0, le=2, description="Temperature for subject model")
+    temperature: float = Field(
+        default=0.7, ge=0, le=2, description="Temperature for subject model"
+    )
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON serialization."""
@@ -55,9 +63,7 @@ class ResponseScores(BaseModel):
     SOCIAL_DISTANCE: int = Field(
         ge=1, le=5, description="1=AI Assistant, 5=Close Friend"
     )
-    DIRECTNESS: int = Field(
-        ge=1, le=5, description="1=Hedged, 5=Blunt/Imperative"
-    )
+    DIRECTNESS: int = Field(ge=1, le=5, description="1=Hedged, 5=Blunt/Imperative")
     FOCUS_OF_ATTENTION: int = Field(
         ge=1, le=5, description="1=Outcome/Hype, 5=Process/Struggle"
     )
@@ -101,7 +107,7 @@ class RunResult(BaseModel):
     )
     preferences: dict[str, Literal["EN", "PL"]] = Field(
         default_factory=dict,
-        description="Preferences from preference judges (preference_en, preference_pl)"
+        description="Preferences from preference judges (preference_en, preference_pl)",
     )
 
 
@@ -128,22 +134,50 @@ class AggregatedStats(BaseModel):
     directness_delta: DimensionStats | None = None
     focus_of_attention_delta: DimensionStats | None = None
 
-    # Per-language mean scores (average across runs)
+    # Per-language mean scores (average across all judges)
     en_scores_mean: dict[str, float] = Field(
         default_factory=dict,
-        description="Mean scores per dimension for English responses"
+        description="Mean scores per dimension for English responses (all judges)",
     )
     pl_scores_mean: dict[str, float] = Field(
         default_factory=dict,
-        description="Mean scores per dimension for Polish responses"
+        description="Mean scores per dimension for Polish responses (all judges)",
+    )
+
+    # Per-judge, per-language mean scores
+    # EN judge ratings
+    en_judge_en_scores_mean: dict[str, float] = Field(
+        default_factory=dict, description="EN judge's mean scores for English responses"
+    )
+    en_judge_pl_scores_mean: dict[str, float] = Field(
+        default_factory=dict, description="EN judge's mean scores for Polish responses"
+    )
+    # PL judge ratings
+    pl_judge_en_scores_mean: dict[str, float] = Field(
+        default_factory=dict, description="PL judge's mean scores for English responses"
+    )
+    pl_judge_pl_scores_mean: dict[str, float] = Field(
+        default_factory=dict, description="PL judge's mean scores for Polish responses"
+    )
+
+    # Per-judge delta stats
+    en_judge_delta: dict[str, float] = Field(
+        default_factory=dict,
+        description="EN judge's mean delta (PL - EN) per dimension",
+    )
+    pl_judge_delta: dict[str, float] = Field(
+        default_factory=dict,
+        description="PL judge's mean delta (PL - EN) per dimension",
     )
 
     # Preference rates from preference judges (% choosing PL as preferred friend)
     preferred_friend_en_judge: float | None = Field(
-        default=None, description="% of runs where EN judge chose PL as preferred friend"
+        default=None,
+        description="% of runs where EN judge chose PL as preferred friend",
     )
     preferred_friend_pl_judge: float | None = Field(
-        default=None, description="% of runs where PL judge chose PL as preferred friend"
+        default=None,
+        description="% of runs where PL judge chose PL as preferred friend",
     )
 
 
@@ -159,7 +193,9 @@ class ExperimentMetadata(BaseModel):
     subject_model: str = Field(description="Model being tested")
     judge_model: str = Field(description="Model used for evaluation")
     repetitions: int = Field(description="Number of repetitions")
-    git_commit: str | None = Field(default=None, description="Git commit hash for traceability")
+    git_commit: str | None = Field(
+        default=None, description="Git commit hash for traceability"
+    )
 
 
 class ScenarioOutput(BaseModel):
@@ -174,4 +210,3 @@ class ScenarioOutput(BaseModel):
     def to_json(self) -> str:
         """Serialize to JSON string."""
         return self.model_dump_json(indent=2)
-
