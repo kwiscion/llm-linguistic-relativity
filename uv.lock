@@ -725,7 +725,7 @@ wheels = [
 ]
 
 [[package]]
-name = "language-tone"
+name = "llm-linguistic-relativity"
 version = "0.2.0"
 source = { virtual = "." }
 dependencies = [

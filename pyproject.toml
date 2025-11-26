@@ -1,7 +1,7 @@
 [project]
-name = "language-tone"
+name = "llm-linguistic-relativity"
 version = "0.2.0"
-description = "Culture-Matrix: Cross-cultural AI behavior research framework"
+description = "LLM Linguistic Relativity: A Sapir-Whorf hypothesis for Large Language Models"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
