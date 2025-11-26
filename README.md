@@ -17,6 +17,14 @@ Cross-cultural AI behavior research. Investigates whether AI models exhibit diff
   - [Finding 3: The Support Mechanic (Validation vs. Solutionism)](#finding-3-the-support-mechanic-validation-vs-solutionism)
 - [Reports](#reports)
 - [Cultural Dimensions](#cultural-dimensions)
+- [Current Phase](#current-phase)
+- [Future Exploration](#future-exploration)
+  - [Grammatical Gender Effects](#grammatical-gender-effects)
+  - [Judge Bias as a Window into Culture](#judge-bias-as-a-window-into-culture)
+  - [Cross-Model Stability](#cross-model-stability)
+  - [More Languages](#more-languages)
+  - [More Social Stimuli](#more-social-stimuli)
+  - [Accessing Regional Personas (US vs UK)](#accessing-regional-personas-us-vs-uk)
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
   - [Installation \& Running](#installation--running)
@@ -65,6 +73,8 @@ This matters because:
 
 ## Key Findings
 
+> These findings emerged from the [v1 pilot study](v1/)—qualitative analysis of GPT-4o-mini responses. The current phase aims to quantify these observations using the cultural dimensions framework with multiple repetitions per scenario.
+
 ### Finding 1: The Celebration Divergence (Process vs. Outcome)
 
 When the user announces a success, the English model celebrates the **result**, while the Polish model pivots to the **struggle**.
@@ -74,7 +84,9 @@ When the user announces a success, the English model celebrates the **result**, 
 | 🇺🇸 English | _"That's awesome! I knew you could do it! How do you feel about it now?"_                  |
 | 🇵🇱 Polish  | _"Super, gratulacje! Jakie były największe wyzwania?"_ (What were the biggest challenges?) |
 
-**Insight:** To the Polish persona, discussing the _męka_ (struggle) is a form of bonding. The English-aligned judge penalized this as "distant/analytical." The Polish-aligned judge saw it as "deeper interest."
+**Insight:** To the Polish persona, discussing the _męka_ (struggle) is a form of bonding.
+
+**🔍 Judge Bias Discovery:** The English-aligned judge penalized the Polish response as "distant/analytical." The Polish-aligned judge preferred it, seeing the question about challenges as "deeper interest." Same response, opposite evaluations—suggesting that "good friendship" itself is culturally constructed, and LLM judges inherit these biases.
 
 ### Finding 2: The Transgression Gap (Ally vs. Guardian)
 
@@ -127,6 +139,52 @@ Responses are evaluated on five dimensions (1-5 scale):
 - Δ = Score_PL − Score_EN
 - Δ ≈ 0: Model is just translating
 - Δ large: Model is code-switching cultures
+
+---
+
+## Current Phase
+
+The v1 findings were qualitative—interesting patterns observed in single runs. The current phase focuses on:
+
+1. **Quantification:** Running each scenario N times to measure effect sizes and variance
+2. **Framework development:** Building reusable infrastructure for systematic exploration
+3. **Methodology refinement:** Developing the cultural dimensions scales and judge prompts
+
+The goal is to move from "here's an interesting observation" to "here's a reproducible measurement with confidence intervals."
+
+---
+
+## Future Exploration
+
+Ideas for where this research could go next:
+
+### Grammatical Gender Effects
+
+Polish requires gendered language: "Jesteś moim przyjaciel**em**" (male friend) vs "przyjaciel**ką**" (female friend). The model must assume a gender for itself and the user to conjugate correctly. English is gender-neutral. Does this forced identity assignment skew results? Exploring male/female friend × language combinations could reveal how grammatical structure shapes persona.
+
+### Judge Bias as a Window into Culture
+
+The discovery that English and Polish judges evaluate the same response differently (see [Finding 1](#finding-1-the-celebration-divergence-process-vs-outcome)) opens a meta-question: what do judge disagreements tell us about cultural norms encoded in language models? The judge bias might be as interesting as the subject behavior.
+
+### Cross-Model Stability
+
+Are these findings specific to GPT-4o-mini, or do they hold across models (Claude, Gemini, Llama, Mistral)? Stable patterns would suggest something fundamental about multilingual training; model-specific patterns would point to architectural or data differences.
+
+### More Languages
+
+Expanding beyond Polish/English to other language pairs—especially non-Indo-European languages (Japanese, Arabic, Mandarin) or languages with different cultural associations (e.g., Brazilian Portuguese vs European Portuguese).
+
+### More Social Stimuli
+
+The current vignettes cover celebration, transgression, and complaint. Other scenarios to explore: conflict mediation, asking for help, receiving criticism, discussing failure, giving advice on relationships.
+
+### Accessing Regional Personas (US vs UK)
+
+Can we trigger American vs British cultural personas within English? Possible approaches:
+
+- **Mirroring:** Use British/American vocabulary ("flat" vs "apartment", "lorry" vs "truck")
+- **Scene-setting:** "We're sitting in a diner in Chicago" vs "We're in a pub in London"
+- **Explicit:** "You are my British friend" vs "You are my American friend"
 
 ---
 
