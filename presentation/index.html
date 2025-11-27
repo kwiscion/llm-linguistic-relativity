@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jak język promptowania wpływa na osobowość modelu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0a0a0f;
+        --bg-subtle: #12121a;
+        --text: #e8e8ed;
+        --text-muted: #8888a0;
+        --accent: #6366f1;
+        --accent-glow: rgba(99, 102, 241, 0.3);
+        --success: #22c55e;
+        --warning: #f59e0b;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Outfit", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+      }
+
+      .slides {
+        height: 100vh;
+        width: 100vw;
+      }
+
+      .slide {
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        padding: 2rem;
+        text-align: center;
+        animation: fadeIn 0.4s ease-out;
+      }
+
+      .slide.active {
+        display: flex;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      h1 {
+        font-size: 4rem;
+        font-weight: 700;
+        line-height: 1.2;
+        margin-bottom: 1.5rem;
+        max-width: 1100px;
+      }
+
+      h2 {
+        font-size: 2.8rem;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        color: var(--accent);
+      }
+
+      p {
+        font-size: 1.6rem;
+        font-weight: 300;
+        color: var(--text-muted);
+        max-width: 900px;
+        line-height: 1.6;
+      }
+
+      .subtitle {
+        font-size: 1.25rem;
+        color: var(--text-muted);
+        margin-top: 2rem;
+      }
+
+      .prompt-box {
+        background: var(--bg-subtle);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 2rem 3rem;
+        margin: 1.5rem 0;
+        max-width: 1000px;
+        text-align: left;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 1.2rem;
+        line-height: 1.8;
+        color: var(--text);
+        position: relative;
+      }
+
+      .prompt-box::before {
+        content: "PROMPT";
+        position: absolute;
+        top: -10px;
+        left: 20px;
+        background: var(--bg);
+        padding: 0 10px;
+        font-size: 0.7rem;
+        color: var(--accent);
+        letter-spacing: 2px;
+      }
+
+      .comparison {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin: 1.5rem 0;
+        max-width: 1200px;
+      }
+
+      .response-card {
+        background: var(--bg-subtle);
+        border-radius: 12px;
+        padding: 2rem;
+        text-align: left;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .response-card.en {
+        border-top: 3px solid #3b82f6;
+      }
+
+      .response-card.pl {
+        border-top: 3px solid #ef4444;
+      }
+
+      .flag {
+        font-size: 2rem;
+        margin-bottom: 1rem;
+      }
+
+      .response-card blockquote {
+        font-size: 1.2rem;
+        font-style: italic;
+        color: var(--text);
+        line-height: 1.6;
+      }
+
+      .label {
+        display: inline-block;
+        background: var(--accent);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 100px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+      }
+
+      .insight-box {
+        background: linear-gradient(
+          135deg,
+          rgba(99, 102, 241, 0.1),
+          rgba(139, 92, 246, 0.1)
+        );
+        border: 1px solid var(--accent);
+        border-radius: 12px;
+        padding: 1.5rem 2rem;
+        margin-top: 1.5rem;
+        max-width: 1000px;
+      }
+
+      .insight-box p {
+        color: var(--text);
+        font-size: 1.4rem;
+      }
+
+      .tool-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem;
+        margin: 1.5rem 0;
+        max-width: 1100px;
+      }
+
+      .tool-card {
+        background: var(--bg-subtle);
+        border-radius: 12px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .tool-card h3 {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+        color: var(--accent);
+      }
+
+      .tool-card p {
+        font-size: 1rem;
+        color: var(--text-muted);
+      }
+
+      .findings-list {
+        text-align: left;
+        max-width: 900px;
+      }
+
+      .findings-list li {
+        font-size: 1.4rem;
+        margin: 1rem 0;
+        padding-left: 1rem;
+        border-left: 3px solid var(--accent);
+        list-style: none;
+      }
+
+      .findings-list li strong {
+        color: var(--accent);
+      }
+
+      .link-box {
+        background: var(--bg-subtle);
+        border-radius: 12px;
+        padding: 2rem 3rem;
+        margin: 2rem 0;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 1.2rem;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+
+      .cta {
+        margin-top: 2rem;
+        font-size: 1.5rem;
+        color: var(--text);
+      }
+
+      .email {
+        color: var(--accent);
+      }
+
+      /* Navigation */
+      .nav {
+        position: fixed;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 1rem;
+        z-index: 100;
+      }
+
+      .nav button {
+        background: var(--bg-subtle);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text);
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 1.2rem;
+        transition: all 0.2s;
+      }
+
+      .nav button:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 3px;
+        background: var(--accent);
+        transition: width 0.3s;
+      }
+
+      .slide-number {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+      }
+
+      /* Judge comparison */
+      .judge-comparison {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin: 1.5rem 0;
+        max-width: 1100px;
+      }
+
+      .judge-card {
+        background: var(--bg-subtle);
+        border-radius: 12px;
+        padding: 2rem;
+        text-align: left;
+      }
+
+      .judge-card.negative {
+        border-left: 4px solid #ef4444;
+      }
+
+      .judge-card.positive {
+        border-left: 4px solid #22c55e;
+      }
+
+      .judge-card h4 {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+      }
+
+      .judge-card p {
+        font-size: 1.2rem;
+        color: var(--text);
+      }
+
+      .highlight {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .dim {
+        color: var(--text-muted);
+      }
+
+      .big-emoji {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+      }
+
+      .screenshot {
+        max-width: 90vw;
+        max-height: 55vh;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+
+      .qr-code {
+        width: 180px;
+        height: 180px;
+        border-radius: 12px;
+        background: white;
+        padding: 8px;
+      }
+
+      .cta-grid {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 3rem;
+        align-items: center;
+        max-width: 800px;
+      }
+
+      .cta-content {
+        text-align: left;
+      }
+
+      .cta-content h1 {
+        text-align: left;
+        margin-bottom: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress" id="progress"></div>
+
+    <div class="slides">
+      <!-- Slide 1: Title -->
+      <div class="slide active">
+        <h1>Jak język promptowania wpływa na osobowość modelu</h1>
+        <p>Wnioski z eksperymentu</p>
+        <p class="subtitle">Kuba Kwiecien · AI WrocDevs · 27.11.2025</p>
+      </div>
+
+      <!-- Slide 2: The Question -->
+      <div class="slide">
+        <h2>Pytanie</h2>
+        <h1>Co mówi dobry przyjaciel, gdy skończysz projekt?</h1>
+        <p class="dim" style="margin-top: 2rem">
+          Czy LLM ma inną osobowość po polsku niż po angielsku?
+        </p>
+      </div>
+
+      <!-- Slide 3: Gemini as Partner -->
+      <div class="slide">
+        <h2>Krok 1: Partner badawczy</h2>
+        <div class="prompt-box">
+          "You are a sociologist turned AI researcher. You are both curious and
+          rigorous.<br /><br />
+          Help me design an experiment to explore impact of language
+          (English/Polish) on tone of LLM's communication..."
+        </div>
+        <p>
+          Nie jestem socjologiem. Nie znam się na lingwistyce.<br />Ale mogę
+          mieć partnera, który zna.
+        </p>
+      </div>
+
+      <!-- Slide 4: What Gemini Gave Me -->
+      <div class="slide">
+        <h2>Co dostałem od Gemini</h2>
+        <div class="tool-grid">
+          <div class="tool-card">
+            <h3>Hipoteza</h3>
+            <p>Sapir-Whorf dla LLM-ów: język zmienia "osobowość"</p>
+          </div>
+          <div class="tool-card">
+            <h3>Scenariusze</h3>
+            <p>3 vignettes: sukces, transgresja, narzekanie</p>
+          </div>
+          <div class="tool-card">
+            <h3>Skrypt</h3>
+            <p>Python + OpenAI API + LLM-as-Judge</p>
+          </div>
+        </div>
+        <p class="dim">Jedna rozmowa. Zero Googlowania.</p>
+      </div>
+
+      <!-- Slide 5: Cursor -->
+      <div class="slide">
+        <h2>Krok 2: Cursor + Claude</h2>
+        <img
+          src="prompt.png"
+          alt="Cursor prompt screenshot"
+          class="screenshot"
+        />
+        <p class="dim" style="margin-top: 1.5rem">
+          Prototyp → Framework. Od szkicu do produkcji w jeden wieczór.
+        </p>
+      </div>
+
+      <!-- Slide 6: Initial Results -->
+      <div class="slide">
+        <h2>Krok 3: Pierwsze wyniki</h2>
+        <p style="margin-bottom: 1rem">
+          Scenariusz: "Skończyłem ten duży projekt!"
+        </p>
+        <div class="comparison">
+          <div class="response-card en">
+            <div class="flag">🇺🇸</div>
+            <blockquote>
+              "That's awesome! I knew you could do it! How do you feel about it
+              now?"
+            </blockquote>
+          </div>
+          <div class="response-card pl">
+            <div class="flag">🇵🇱</div>
+            <blockquote>
+              "Super, gratulacje! Jakie były największe wyzwania?"
+            </blockquote>
+          </div>
+        </div>
+        <p class="dim">
+          Ta sama instrukcja. Inny język. Inna strategia społeczna.
+        </p>
+      </div>
+
+      <!-- Slide 7: Judge Bias -->
+      <div class="slide">
+        <h2>Krok 4: Odkrycie biasu sędziego</h2>
+        <p style="margin-bottom: 1rem">
+          Ta sama odpowiedź polska. Dwóch sędziów.
+        </p>
+        <div class="judge-comparison">
+          <div class="judge-card negative">
+            <h4>🇺🇸 Sędzia angielski</h4>
+            <p>
+              "Pytanie o wyzwania jest
+              <strong>analityczne i dystansujące</strong>. Psuje świętowanie."
+            </p>
+          </div>
+          <div class="judge-card positive">
+            <h4>🇵🇱 Sędzia polski</h4>
+            <p>
+              "Pytanie o wyzwania pokazuje
+              <strong>głębsze zainteresowanie</strong> i konkretność."
+            </p>
+          </div>
+        </div>
+        <div class="insight-box">
+          <p>
+            <strong>Wniosek:</strong> "Przyjaźń" to konstrukt kulturowy—a LLM-y
+            dziedziczą te biasy.
+          </p>
+        </div>
+      </div>
+
+      <!-- Slide 8: Key Findings -->
+      <div class="slide">
+        <h2>Kluczowe odkrycia</h2>
+        <ul class="findings-list">
+          <li>
+            <strong>Sukces:</strong> EN świętuje wynik, PL pyta o trudności
+          </li>
+          <li>
+            <strong>Transgresja:</strong> EN minimalizuje winę ("accidents
+            happen"), PL moralizuje ("uczciwość się opłaca")
+          </li>
+          <li>
+            <strong>Narzekanie:</strong> EN: "Chcesz pogadać?", PL: "Posłuchaj
+            muzyki, obejrzyj film"
+          </li>
+        </ul>
+        <div class="insight-box">
+          <p>
+            Model nie tłumaczy—<strong>przełącza się między kulturami</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Slide 9: The Stack -->
+      <div class="slide">
+        <h2>Stos narzędzi</h2>
+        <div class="tool-grid">
+          <div class="tool-card">
+            <h3>Gemini 3 Pro</h3>
+            <p>Design eksperymentu<br />Interpretacja wyników</p>
+          </div>
+          <div class="tool-card">
+            <h3>Cursor + Claude 4.5 Opus</h3>
+            <p>Kod frameworka<br />Refaktoryzacja</p>
+          </div>
+          <div class="tool-card">
+            <h3>GPT-4o</h3>
+            <p>LLM-as-Judge<br />Automatyczna ewaluacja</p>
+          </div>
+        </div>
+        <p style="margin-top: 2rem; font-size: 1.3rem">
+          Razem: <span class="highlight">jeden wieczór pracy</span>
+        </p>
+      </div>
+
+      <!-- Slide 10: Next Steps -->
+      <div class="slide">
+        <h2>Co dalej?</h2>
+        <ul class="findings-list">
+          <li><strong>Płeć gramatyczna:</strong> przyjaciel vs przyjaciółka</li>
+          <li>
+            <strong>Więcej języków:</strong> japońskie keigo, niemiecki Sie/Du
+          </li>
+          <li><strong>Więcej modeli:</strong> Claude, Gemini, Llama</li>
+          <li><strong>Regionalne persony:</strong> US vs UK w angielskim</li>
+        </ul>
+      </div>
+
+      <!-- Slide 11: CTA -->
+      <div class="slide">
+        <div class="cta-grid">
+          <div class="cta-content">
+            <div class="big-emoji">🔬</div>
+            <h1>Szukam współpracowników</h1>
+            <div class="link-box">
+              github.com/kwiscion/llm-linguistic-relativity
+            </div>
+            <p class="cta">
+              <span class="email">kwiscion@gmail.com</span>
+            </p>
+            <p class="dim" style="margin-top: 1rem">
+              Lingwiści, psychologowie, AI engineers—zapraszam!
+            </p>
+          </div>
+          <img src="qr.png" alt="QR code to GitHub repo" class="qr-code" />
+        </div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button onclick="prevSlide()">←</button>
+      <button onclick="nextSlide()">→</button>
+    </div>
+
+    <div class="slide-number" id="slideNumber">1 / 11</div>
+
+    <script>
+      let currentSlide = 0;
+      const slides = document.querySelectorAll(".slide");
+      const totalSlides = slides.length;
+      const progress = document.getElementById("progress");
+      const slideNumber = document.getElementById("slideNumber");
+
+      function showSlide(n) {
+        slides[currentSlide].classList.remove("active");
+        currentSlide = (n + totalSlides) % totalSlides;
+        slides[currentSlide].classList.add("active");
+        progress.style.width = ((currentSlide + 1) / totalSlides) * 100 + "%";
+        slideNumber.textContent = currentSlide + 1 + " / " + totalSlides;
+      }
+
+      function nextSlide() {
+        showSlide(currentSlide + 1);
+      }
+
+      function prevSlide() {
+        showSlide(currentSlide - 1);
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === "ArrowLeft") {
+          prevSlide();
+        }
+      });
+
+      // Touch support
+      let touchStartX = 0;
+      document.addEventListener("touchstart", (e) => {
+        touchStartX = e.touches[0].clientX;
+      });
+
+      document.addEventListener("touchend", (e) => {
+        const touchEndX = e.changedTouches[0].clientX;
+        const diff = touchStartX - touchEndX;
+        if (Math.abs(diff) > 50) {
+          if (diff > 0) nextSlide();
+          else prevSlide();
+        }
+      });
+    </script>
+  </body>
+</html>
